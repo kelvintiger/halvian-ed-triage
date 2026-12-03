@@ -1,0 +1,87 @@
+[ BEFORE PRESENTING: Keynote open on Slide 1 in slideshow mode. Browser at http://127.0.0.1:4173, light mode, English, Reset demo pressed, "Local model ready" showing, search box empty. ]
+
+[ SLIDE 1 IS ON SCREEN. Pause 2 seconds, then click NEXT SLIDE (Slide 2). ]
+
+Every year, 85,000 people come through Halvian's emergency department. The typical patient waits 55 minutes to see a provider. About 3,400 a year give up and leave before anyone sees them.
+
+And the wait is not equal. Patients with commercial insurance wait 48 minutes. Uninsured patients wait 64. That is a 16-minute gap at the same front door.
+
+That front door is intake and triage, so that is where we focused. Nurses sort arrivals by hand, and when it gets busy, everything behind them stalls.
+
+[ NEXT SLIDE (Slide 3) ]
+
+Our tool is a triage dashboard: one ranked queue, a one-click nurse override, and a live fairness check. Behind it, Beckman Coulter's TriageGO, built on Johns Hopkins research, recommends an acuity level.
+
+The AI does the sorting. Nurses make every clinical call. They see the top three reasons behind each recommendation, and they can move a patient with one click and a reason.
+
+If the AI is wrong, the triage nurse who confirms acuity is accountable for that patient, and the ED Medical Director is accountable for the tool.
+
+[ NEXT SLIDE (Slide 4) ]
+
+It connects to the health record Halvian already uses and pulls in vital signs and the reason for the visit. It runs in the browsers nurses already have, on secure cloud under a HIPAA agreement. Insurance never touches the score. And there are no new servers for a small IT team to maintain.
+
+[ NEXT SLIDE (Slide 5) ]
+
+By Month 18, we commit to three goals. Cut the typical wait from 55 minutes to 40. Cut walkouts from 4% to 2.5%. And cut the uninsured gap in half, to under 8 minutes.
+
+We check these every week. If progress stalls or a gap widens, we stop and recalibrate.
+
+[ NEXT SLIDE (Slide 6) ]
+
+We start small, with a six-month pilot on weekday shifts. First the tool runs silently in the background. Then nurses train. Then they use it live, with supervision. At Month 6, it only moves forward with zero safety events, three out of four nurses using it, the typical wait at or under 49 minutes, and the uninsured gap at or under 12 minutes.
+
+Veteran nurses help design the screens, every override teaches the system, and waiting room signs tell patients that nurses make every care decision.
+
+[ NEXT SLIDE (Slide 7) ]
+
+In Phase 2, we tune the tool using what the pilot taught us, expand to 24/7, and test it against the winter surge. After that, the ED Medical Director and Nurse Manager own it, funded from the regular IT budget.
+
+[ NEXT SLIDE (Slide 8) ]
+
+The full plan costs $680,000 over 18 months, $70,000 under budget. That includes the costs people forget: training nurses and covering their shifts, and an outside security test. A cheaper rules-only option exists, but it misses the complex middle-risk patients.
+
+[ NEXT SLIDE (Slide 9) ]
+
+Compare that with the old answer: hiring more triage and registration staff around the clock. That costs $1.75 million a year.
+
+Our plan pays for itself. Each percentage point fewer walkouts is about 850 visits a year, at $1,500 each. Bringing those patients back, plus less overtime, adds up to a $1.19 million net gain, a 175% return, and payback by Month 11.
+
+What could change that? Lower insurance payments, crowded inpatient beds, or nurses slow to adopt. Even at half our target, it still pays back within 18 months.
+
+[ NEXT SLIDE (Slide 10) ]
+
+Four safeguards protect patients.
+
+First, bias and over-reliance. A well-known study in Science showed that algorithms built on spending data shortchanged Black patients, so our model uses clinical signs only, never insurance or cost. A nurse signs off on every patient with the reasons in front of them, and the AI does the sorting, so nurses get more time face to face.
+
+Second, privacy and hacking. Data is encrypted, access is locked down, and we can cut off the vendor in five minutes.
+
+Third, oversight. We test for fairness before launch and every month after, and the tool pauses automatically if gaps grow or nurses override it more than 30% of the time.
+
+Fourth, if the AI goes down, nurses switch to the standard manual process.
+
+[ NEXT SLIDE (Slide 11) ]
+
+Here is how that cut-off works. If the vendor is hacked, our on-call IT security engineer cancels its access keys and shuts its link to our health record, all within five minutes. No one has to approve it first. Nurses go back to standard manual triage. Within 15 minutes, our security chief, our privacy officer, the ED Medical Director, and the Nurse Manager are all told. The privacy officer tells affected patients and federal regulators within 60 days, as HIPAA requires. And if Halvian's own health record is hacked, nurses switch to paper forms.
+
+[ NEXT SLIDE (Slide 12). Hold 2 seconds, then SWITCH TO THE BROWSER. ]
+
+Here is our working prototype, using only made-up patients.
+
+[ Click the "Search queue" box. Type PT-1042. Click "Lena Ortiz". The patient panel slides in from the right. Point to the "Recommended rank" box, then the heart rate and oxygen tiles above it. ]
+
+This is Lena. A local AI model explains her ranking in plain English, right on this computer, so no patient data leaves the building. Her chest tightness, fast heart rate, and low oxygen move her up.
+
+[ Close the panel with the X or Esc. Click the search box, Cmd+A, type PT-1047. Click "Amir Wallace". As you speak: under "Charge nurse override", click "Move up", choose "Observed respiratory distress" in the reason menu, click "Save override". ]
+
+This is Amir. The nurse can see he is struggling to breathe, something his vital signs did not catch. One click moves him up. The nurse picks the reason, and it is logged with a timestamp.
+
+[ Close the panel. Clear the search box (Cmd+A, Delete). Point to the "Override log" panel, bottom right. Then click "Surge mode" (top right), then "Rolling 4h" in the "Fairness monitor" panel. Point to the amber "Uninsured +9 min" box. ]
+
+Now a surge hits. We switch from patients waiting now to visits finished in the last four hours. The monitor flags that uninsured patients waited 9 minutes longer than patients with commercial insurance, so the charge nurse can act now, not next quarter.
+
+[ SWITCH BACK TO KEYNOTE and click NEXT SLIDE (Slide 13). ]
+
+Approve $320,000 for a six-month supervised pilot. At Month 6, the ED Medical Director brings the safety, adoption, wait-time, and equity results back to this board before it releases the remaining $360,000. Clinicians stay in charge of every decision. Thank you.
+
+[ END. Hold on Slide 13 for 2 seconds, then take questions. ]

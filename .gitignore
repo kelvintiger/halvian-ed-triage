@@ -1,0 +1,14 @@
+.runtime/
+.env
+.env.*
+node_modules/
+.DS_Store
+.wrangler/
+
+# Hack the Case organizer materials (not redistributable)
+doc/Healthcare AI Hack the Case .pdf
+doc/2026 Case Rubric.xlsx
+doc/2026 AI Forum Case Comp Release Party.pdf
+
+# Private prep notes (kept local only)
+doc/Halvian_QA_Prep.md

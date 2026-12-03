@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a35">
+  <title>ED Triage Queue · Halvian Medical Center</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#queue">Skip to patient queue</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <div class="brand">
+        <div class="logo" data-icon="cross"></div>
+        <div><strong>Halvian</strong><span>Medical Center</span></div>
+      </div>
+      <h1 class="department">ED triage queue</h1>
+      <div class="masthead-right">
+        <button type="button" class="top-toggle" id="lang-toggle" lang="es">Español</button>
+        <button type="button" class="top-toggle" id="theme-toggle" aria-pressed="false">Dark</button>
+        <span class="demo-label">Synthetic data</span>
+        <div class="clock"><span>Simulation clock</span><strong id="sim-clock">2:32 PM</strong></div>
+      </div>
+    </div>
+  </header>
+  <div class="safety">
+    <div class="wrap safety-inner">
+      <span data-icon="shield"></span>
+      <strong>Decision support only. Triage nurse is accountable for final acuity.</strong>
+    </div>
+  </div>
+
+  <main class="wrap content">
+    <header class="page-top">
+      <section class="metrics" id="metrics" aria-label="Queue summary"></section>
+      <div class="page-actions">
+        <button type="button" class="btn surge-button" id="surge" role="switch" aria-checked="false" aria-label="Surge mode">
+          <span data-icon="activity"></span>Surge mode <span class="switch-ui" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="btn primary" id="new-arrival"><span data-icon="plus"></span>Add arrival</button>
+      </div>
+    </header>
+
+    <p class="surge-note" id="surge-note" hidden><span data-icon="activity"></span>Surge active. The simulation added 5 arrivals and advanced 30 minutes.</p>
+
+    <div class="workspace">
+      <section class="panel queue-panel" id="queue" aria-labelledby="queue-title">
+        <header class="panel-heading queue-heading">
+          <div>
+            <h2 id="queue-title">Patient queue</h2>
+          </div>
+          <span class="model-state" id="model-state" title="Clinical rules recommend the rank. The local model explains the ranking factors."><i aria-hidden="true"></i>Checking model</span>
+        </header>
+        <div class="queue-toolbar">
+          <div class="filters" role="group" aria-label="Queue filter">
+            <button type="button" data-filter="all" aria-pressed="true">All patients <span id="all-count">27</span></button>
+            <button type="button" data-filter="flagged" aria-pressed="false">LWBS risk <span id="flag-count">0</span></button>
+          </div>
+          <label class="search">
+            <span data-icon="search"></span>
+            <span class="sr-only">Search patient name, ID, or complaint</span>
+            <input type="search" id="search" placeholder="Search queue">
+          </label>
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable patient queue">
+          <table class="queue-table">
+            <thead>
+              <tr><th scope="col">Rank</th><th scope="col">Patient</th><th scope="col">Chief complaint</th><th scope="col">Acuity</th><th scope="col">Wait</th><th scope="col">Flags</th><th scope="col"><span class="sr-only">Patient details</span></th></tr>
+            </thead>
+            <tbody id="queue-body"></tbody>
+          </table>
+        </div>
+        <footer class="panel-footer" id="queue-footer"></footer>
+      </section>
+
+      <aside class="monitoring" aria-label="ED oversight">
+        <section class="panel" aria-labelledby="fairness-title">
+          <header class="panel-heading aside-heading">
+            <h2 id="fairness-title">Fairness monitor</h2>
+            <p>Median wait by coverage</p>
+          </header>
+          <div class="fairness-body" id="fairness"></div>
+        </section>
+        <section class="panel" aria-labelledby="audit-title">
+          <header class="panel-heading aside-heading">
+            <h2 id="audit-title">Override log</h2>
+          </header>
+          <div id="audit"></div>
+        </section>
+      </aside>
+    </div>
+    <footer class="page-footer"><span>Halvian Medical Center</span><span>All patient records are fictional. <button type="button" class="link-button" id="reset-demo">Reset demo</button></span></footer>
+  </main>
+
+  <dialog id="patient-dialog" class="detail-dialog">
+    <div id="patient-content"></div>
+  </dialog>
+  <dialog id="arrival-dialog" class="form-dialog" aria-labelledby="arrival-title">
+    <form id="arrival-form">
+      <div class="dialog-header">
+        <h2 id="arrival-title">Add synthetic arrival</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close arrival form" data-icon="close"></button>
+      </div>
+      <p class="dialog-intro">Choose a demo complaint and enter fictional observations. The dashboard assigns a synthetic patient name and uses the simulation clock for arrival time.</p>
+      <div class="form-grid">
+        <label>Chief complaint<select name="complaint" id="arrival-complaint" required></select></label>
+        <label>Nurse-assigned acuity<select name="acuity" id="arrival-acuity" required></select></label>
+        <label>Age in years<input name="age" type="number" min="0" max="120" value="44" required></label>
+        <label>Insurance group<select name="insurance" id="arrival-insurance" required></select></label>
+      </div>
+      <fieldset>
+        <legend>Recorded vital signs</legend>
+        <div class="vital-form">
+          <label>Heart rate <small>bpm</small><input name="hr" type="number" min="20" max="260" value="88" required></label>
+          <label>Systolic BP <small>mmHg</small><input name="sys" type="number" min="40" max="280" value="122" required></label>
+          <label>Diastolic BP <small>mmHg</small><input name="dia" type="number" min="15" max="160" value="78" required></label>
+          <label>Oxygen saturation <small>%</small><input name="spo2" type="number" min="40" max="100" value="98" required></label>
+          <label>Resp. rate <small>/ min</small><input name="rr" type="number" min="4" max="80" value="16" required></label>
+          <label>Temperature <small>°C</small><input name="temp" type="number" step="0.1" min="30" max="44" value="36.8" required></label>
+        </div>
+      </fieldset>
+      <p class="form-error" id="arrival-error" role="alert" hidden></p>
+      <footer class="dialog-actions"><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn primary"><span data-icon="plus"></span>Add to queue</button></footer>
+    </form>
+  </dialog>
+  <dialog id="audit-dialog" class="form-dialog" aria-labelledby="audit-dialog-title">
+    <div class="dialog-header">
+      <h2 id="audit-dialog-title">Override history</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close override history" data-icon="close"></button>
+    </div>
+    <div id="audit-history"></div>
+  </dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>
