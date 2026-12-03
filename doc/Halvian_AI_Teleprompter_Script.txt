@@ -1,5 +1,7 @@
 [ BEFORE PRESENTING: Keynote open on Slide 1 in slideshow mode. Browser at http://127.0.0.1:4173, light mode, English, Reset demo pressed, "Local model ready" showing, search box empty. ]
 
+[ KELVIN: SLIDES 1 TO 4 ]
+
 [ SLIDE 1 IS ON SCREEN. Pause 2 seconds, then click NEXT SLIDE (Slide 2). ]
 
 Every year, 85,000 patients enter Halvian Medical Center's emergency department. Today, the median patient waits 55 minutes to see a provider, and 4.0%, roughly 3,400 people a year, leave before being seen.
@@ -12,13 +14,15 @@ We chose Intake and Triage because it is the ED's front door: when manual intake
 
 Our core tool is an AI triage queue dashboard with nurse override and a live fairness panel. Its risk engine is Beckman Coulter TriageGO, commercialized from Johns Hopkins e-triage research across 172,000 visits.
 
-TriageGO recommends an acuity level, while triage nurses own every clinical decision. A nurse sees the top three clinical factors behind each recommendation and can override the queue in three seconds with a reason tag.
+TriageGO recommends an acuity level, while triage nurses own every clinical decision. A nurse sees the top three clinical factors behind each recommendation and can override the queue, logging a reason tag in three seconds.
 
 If the AI is wrong, the triage nurse who confirms acuity is accountable for that patient, and the ED Medical Director is accountable for the tool. It fits our 32-room ED and four-person team: existing browsers, managed cloud, low IT upkeep.
 
 [ NEXT SLIDE (Slide 4) ]
 
 TriageGO and the fairness service pull vitals and chief complaints from Halvian's EHR through standard HL7 or FHIR APIs. Both run on HIPAA-eligible Azure or AWS under a signed Business Associate Agreement, scale for the 20% winter surge, and keep insurance out of clinical scoring.
+
+[ ZACH: SLIDES 5 TO 7 ]
 
 [ NEXT SLIDE (Slide 5) ]
 
@@ -35,6 +39,8 @@ Veteran nurse champions co-design the screens, overrides count as feedback, and 
 [ NEXT SLIDE (Slide 7) ]
 
 In Phase 2, Months 7 through 18, we tune thresholds from overrides, expand 24/7 including fast-track rooms, and stress-test the 20% winter surge. Long-term, the ED Medical Director, Nurse Manager, and a half-time informatics lead own it inside standing IT budgets, with annual retraining and retirement triggers.
+
+[ KELVIN: SLIDES 8 TO 13 ]
 
 [ NEXT SLIDE (Slide 8) ]
 
@@ -56,13 +62,13 @@ Four safeguards protect patients. First, clinical and ethical risks: Obermeyer a
 
 Second, for ransomware and security, we use zero-trust access, encrypted APIs, and a five-minute vendor kill-switch.
 
-Third, under the NIST AI Risk Management Framework, we test subgroup bias before launch, review fairness monthly, and pause automatically if equity gaps widen or overrides exceed 30%.
+Third, under the NIST AI Risk Management Framework, we test subgroup bias before launch, review fairness monthly, pause automatically if equity gaps widen, and review workflow if overrides exceed 30%.
 
 Fourth, if the AI fails, a manual ESI banner keeps triage running.
 
 [ NEXT SLIDE (Slide 11) ]
 
-Here is how that kill-switch works. If a vendor is breached, our on-call IT security engineer revokes its API credentials and disables the EHR interface within five minutes, with no approval needed, and triage drops to manual ESI. Within 15 minutes, the CISO, Privacy Officer, ED Medical Director, and Nurse Manager are notified. The Privacy Officer notifies affected patients and HHS within HIPAA's 60-day limit. If Halvian's own EHR is compromised, nurses switch to paper ESI downtime forms.
+Here is how that kill-switch works. If a vendor is breached, our on-call IT security engineer revokes its API credentials and disables the EHR interface within five minutes, with no approval needed, and triage drops to manual ESI. Within 15 minutes, the CISO, Privacy Officer, ED Medical Director, and Nurse Manager are notified. The Privacy Officer notifies affected patients within HIPAA's 60-day limit and reports to HHS. If Halvian's own EHR is compromised, nurses switch to paper ESI downtime forms.
 
 [ NEXT SLIDE (Slide 12). Hold 2 seconds, then SWITCH TO THE BROWSER. ]
 
@@ -70,7 +76,7 @@ Here is our working prototype on synthetic data.
 
 [ Click the "Search queue" box in the Patient queue panel. Type PT-1042. Click "Lena Ortiz". The patient panel slides in from the right. ]
 
-Open PT-1042, Lena Ortiz. Clinical rules set her rank, and a local AI model explains it, so no patient data leaves the device. Chest tightness, heart rate 118, and 93% oxygen saturation drive her priority.
+Open PT-1042, Lena Ortiz. Clinical rules stand in for licensed TriageGO and set her rank, and a local AI model explains it, so no patient data leaves the device. Chest tightness, heart rate 118, and 93% oxygen saturation drive her priority.
 
 [ Point to the "Recommended rank" box in the panel: the explanation text, then the vital tiles above it (Heart rate 118, Oxygen sat. 93). The panel shows "Generated by Qwen2.5-1.5B-Instruct"; that is the local model running today. ]
 
@@ -78,13 +84,13 @@ Open PT-1042, Lena Ortiz. Clinical rules set her rank, and a local AI model expl
 
 [ As you read the next lines: under "Charge nurse override", click "Move up". In the "Reason for moving up" menu, choose "Observed respiratory distress". Click "Save override". No scrolling needed; if "Save override" is cut off on a smaller window, scroll down inside the panel. ]
 
-For PT-1047, the charge nurse spots breathing distress the vitals missed, clicks Move up, chooses Observed respiratory distress, and saves. The log timestamps the reason and new position.
+For PT-1047, the charge nurse reassesses and keeps the acuity, but sees breathing distress the vitals missed, so clicks Move up, chooses Observed respiratory distress, and saves. The log timestamps the reason and new position.
 
 [ Close the panel (X or Esc). Clear the search box (Cmd+A, Delete). Point to the "Override log" panel, bottom right: reason, timestamp, and #11 to #10. ]
 
 [ As you read the next line: click "Surge mode" (top right of the page), then click "Rolling 4h" in the "Fairness monitor" panel. The "Surge activated" pop-up at the bottom right does not cover the amber box, so keep talking. ]
 
-Turn on Surge mode and select Rolling 4h. Current queue shows who is waiting now; Rolling 4h shows completed visits. An amber advisory flags a 9-minute uninsured gap versus Commercial, letting the charge nurse rebalance fast-track rooms.
+Turn on Surge mode and select Rolling 4h. Current queue shows who is waiting now; Rolling 4h shows patients a provider saw in the last four hours. An amber advisory flags a 9-minute uninsured gap versus Commercial, prompting the charge nurse to review those cases and room availability.
 
 [ Point to the amber "Uninsured +9 min" box. Then SWITCH BACK TO KEYNOTE and click NEXT SLIDE (Slide 13). ]
 

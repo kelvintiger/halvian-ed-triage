@@ -99,14 +99,14 @@ export const SURGE_PATIENTS = [
   [202, 'Jamie Alvarez', 36, 4, 3, 2, 8, 116, 116, 73, 96, 23, 39.2],
   [203, 'Riley Woods', 21, 12, 3, 0, 12, 118, 127, 77, 93, 26, 37.1],
   [204, 'Bailey Rivera', 41, 16, 4, 2, 18, 91, 119, 78, 97, 18, 37.9],
-  [205, 'Alex West', 32, 15, 4, 3, 21, 88, 126, 81, 98, 17, 37.3]
+  [205, 'Alex West', 32, 15, 4, 3, 21, 88, 126, 81, 98, 17, 37.3],
+  [206, 'Nora Kessler', 46, 0, 1, 0, 4, 134, 86, 54, 85, 34, 37.4]
 ].map(row => fromSeed(row, BASE_CLOCK + SURGE_MINUTES * MINUTE));
 
-// ponytail: acuity 1 is roomed at once, so in surge an Immediate patient who was waiting
-// before the surge is treated as a surge-time arrival instead of aging 30 minutes.
-export function surgeTimed(patients) {
-  return patients.map(patient => patient.acuity === 1 && patient.arrival <= BASE_CLOCK
-    ? {...patient, arrival: patient.arrival + SURGE_MINUTES * MINUTE} : patient);
+// ponytail: acuity 1 is roomed at once, so in surge an Immediate patient who was already
+// waiting at the standard clock has been roomed and leaves the queue. Arrival times never change.
+export function surgeQueue(patients) {
+  return patients.filter(patient => patient.acuity !== 1 || patient.arrival > BASE_CLOCK);
 }
 
 // Synthetic encounters already seen by a provider. The clock controls which
@@ -153,20 +153,28 @@ export function applyOverrides(recommendations, audit) {
   for (const {patientId, adjacentId, direction} of audit) {
     const from = order.findIndex(item => item.id === patientId);
     const to = order.findIndex(item => item.id === adjacentId);
-    if (from < 0 || to < 0 || Math.sign(to - from) !== (direction === 'up' ? -1 : 1)) continue;
+    if (from < 0 || to < 0 || Math.sign(to - from) !== (direction === 'up' ? -1 : 1) || jumpsImmediate(order, from, to)) continue;
     const [moved] = order.splice(from, 1);
     order.splice(to, 0, moved);
   }
   return order.map((patient, index) => ({...patient, queueRank: index + 1}));
 }
 
-// Row index a manual move lands on, or -1 when the move is unavailable. Up and top never
-// carry a patient who is not acuity 1 above an acuity 1 patient; top stops just below the last one.
+// True when moving rows[from] to index `to` would rank a patient who is not acuity 1 above an
+// acuity 1 patient: a non-acuity-1 patient passing one upward, or an acuity 1 patient passing others downward.
+function jumpsImmediate(rows, from, to) {
+  return to < from
+    ? rows[from].acuity !== 1 && rows.slice(to, from).some(row => row.acuity === 1)
+    : rows[from].acuity === 1 && rows.slice(from + 1, to + 1).some(row => row.acuity !== 1);
+}
+
+// Row index a manual move lands on, or -1 when the move is unavailable. No move ranks a patient
+// who is not acuity 1 above an acuity 1 patient; top stops just below the last acuity 1 patient.
 export function moveTarget(rows, index, move) {
-  if (move === 'down') return index + 1 < rows.length ? index + 1 : -1;
-  const target = move === 'up' ? index - 1 : rows[index].acuity === 1 ? 0 : rows.findLastIndex(row => row.acuity === 1) + 1;
-  const jumpsImmediate = rows[index].acuity !== 1 && rows.slice(target, index).some(row => row.acuity === 1);
-  return target >= 0 && target < index && !jumpsImmediate ? target : -1;
+  const target = move === 'down' ? index + 1 : move === 'up' ? index - 1
+    : rows[index].acuity === 1 ? 0 : rows.findLastIndex(row => row.acuity === 1) + 1;
+  const inRange = move === 'down' ? target < rows.length : target >= 0 && target < index;
+  return inRange && !jumpsImmediate(rows, index, target) ? target : -1;
 }
 
 export function lwbs({acuity, wait}, surge) {

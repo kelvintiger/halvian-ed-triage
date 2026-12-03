@@ -774,3 +774,4 @@ dialog::backdrop { background: #102a3550; }
 :root[data-theme=dark] .btn.primary:hover:not(:disabled) { background: #0b6657; }
 :root[data-theme=dark] .queue-table tr.immediate-row:hover { background: #432222; }
 :root[data-theme=dark] .acuity-3 strong { color: #102a35; }
+:root[data-theme=dark] .toast { color: var(--ink); }

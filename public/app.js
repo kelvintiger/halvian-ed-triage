@@ -1,6 +1,6 @@
 import {
   ACUITY, BASE_CLOCK, BASE_PATIENTS, COMPLAINTS, COVERAGE, SURGE_MINUTES, SURGE_PATIENTS,
-  WAIT_LABELS, applyOverrides, cueLabel, evidenceKey, fairness, lwbs, median, moveTarget, recommend, rollingFairness, ruleExplanation, surgeTimed
+  WAIT_LABELS, applyOverrides, cueLabel, evidenceKey, fairness, lwbs, median, moveTarget, recommend, rollingFairness, ruleExplanation, surgeQueue
 } from './triage.js';
 
 const icons = {
@@ -85,7 +85,7 @@ function compute() {
   const clock = BASE_CLOCK + (state.surge ? SURGE_MINUTES * 60_000 : 0);
   const queued = [...BASE_PATIENTS, ...(state.surge ? SURGE_PATIENTS : []),
     ...state.arrivals.filter(patient => patient.arrival <= clock)];
-  const patients = state.surge ? surgeTimed(queued) : queued;
+  const patients = state.surge ? surgeQueue(queued) : queued;
   const patientsById = new Map(patients.map(p => [p.id, p]));
   audit.clear();
   for (const entry of state.audit) audit.set(entry.patientId, entry);
@@ -466,7 +466,7 @@ $('surge').addEventListener('click', () => {
   state.surge = !state.surge;
   save();
   update();
-  notify(state.surge ? 'Surge activated. Five patients added.' : 'Standard scenario restored.');
+  notify(state.surge ? 'Surge activated. Six patients added and one Immediate patient roomed.' : 'Standard scenario restored.');
 });
 
 $('queue-body').addEventListener('click', event => {
@@ -543,13 +543,18 @@ const ES = {
   'Median wait': 'Espera mediana',
   'High acuity': 'Agudeza alta',
   'LWBS risk': 'Riesgo de abandono',
-  'Waiting for a provider': 'Esperando a un médico',
+  'Waiting for a provider': 'Esperando a un proveedor',
   'Since arrival': 'Desde la llegada',
   'Nurse-assigned levels 1–2': 'Niveles 1–2 asignados por enfermería',
   'Surge mode': 'Modo de saturación',
   'Add arrival': 'Agregar llegada',
-  'Surge active. The simulation added 5 arrivals and advanced 30 minutes.': 'Saturación activa. La simulación agregó 5 llegadas y avanzó 30 minutos.',
-  'Surge activated. Five patients added.': 'Saturación activada. Se agregaron cinco pacientes.',
+  'Surge active. The simulation added 6 arrivals, roomed 1 Immediate patient, and advanced 30 minutes.': 'Saturación activa. La simulación agregó 6 llegadas, asignó sala a 1 paciente inmediato y avanzó 30 minutos.',
+  'Surge activated. Six patients added and one Immediate patient roomed.': 'Saturación activada. Se agregaron seis pacientes y se asignó sala a un paciente inmediato.',
+  'Skip to patient queue': 'Ir a la cola de pacientes',
+  'Within the 10-minute threshold': 'Dentro del umbral de 10 minutos',
+  'Close patient details': 'Cerrar detalles del paciente',
+  'Close arrival form': 'Cerrar formulario de llegada',
+  'Close override history': 'Cerrar historial de cambios',
   'Standard scenario restored.': 'Escenario estándar restablecido.',
   'Patient queue': 'Cola de pacientes',
   'Checking model': 'Verificando modelo',
@@ -576,7 +581,7 @@ const ES = {
   'Current queue': 'Cola actual',
   'Rolling 4h': 'Últimas 4 h',
   'Time since arrival · Patients in queue': 'Tiempo desde la llegada · Pacientes en cola',
-  'Door-to-provider time · Last four hours': 'Tiempo hasta el médico · Últimas cuatro horas',
+  'Door-to-provider time · Last four hours': 'Tiempo hasta el proveedor · Últimas cuatro horas',
   'Advisory above 8 min · Commercial comparison': 'Aviso por encima de 8 min · Comparado con seguro comercial',
   'Compared with Commercial wait': 'Comparado con la espera del seguro comercial',
   'Coverage group': 'Grupo de cobertura',
@@ -652,7 +657,7 @@ const ES = {
   'Wound check': 'Revisión de herida',
   'Wrist injury': 'Lesión de muñeca',
   'Coverage is used only for fairness monitoring. Current waits reflect case mix and small cohorts.': 'La cobertura se usa solo para el monitor de equidad. Las esperas actuales reflejan la mezcla de casos y cohortes pequeñas.',
-  'Coverage is used only for fairness monitoring. Includes patients first seen by a provider in the selected window.': 'La cobertura se usa solo para el monitor de equidad. Incluye pacientes vistos por primera vez por un médico en el periodo seleccionado.',
+  'Coverage is used only for fairness monitoring. Includes patients first seen by a provider in the selected window.': 'La cobertura se usa solo para el monitor de equidad. Incluye pacientes vistos por primera vez por un proveedor en el periodo seleccionado.',
   'Synthetic record': 'Registro sintético',
   'Clinical rules set the recommended rank from acuity, recorded cues, and wait.': 'Las reglas clínicas fijan el orden recomendado según agudeza, señales registradas y espera.',
   'Reset demo': 'Reiniciar demo',
@@ -704,7 +709,8 @@ const PATTERNS = [
   [/^(\d+) of (\d+) patients moved$/, '$1 de $2 pacientes movidos'],
   [/^1 gap exceeds 10 min$/, '1 brecha supera 10 min'],
   [/^(\d+) gaps exceed 10 min$/, '$1 brechas superan 10 min'],
-  [/^Uninsured \+(\d+) min$/, 'Sin seguro +$1 min'],
+  [/^((Commercial|Medicare|Medicaid|Uninsured) \+[\d.]+ min( · |$))+$/, all => all.replace(/Commercial|Uninsured/g, group => ES[group])],
+  [/^(.+) · (Standard|Surge)$/, (_, time, mode) => time + ' · ' + (mode === 'Surge' ? 'Saturación' : 'Estándar')],
   [/^Current position #(\d+)$/, 'Posición actual #$1'],
   [/^(\d+) years · Arrived (.+)$/, '$1 años · Llegó $2'],
   [/^· (\d+) yr$/, '· $1 años'],
@@ -755,7 +761,11 @@ function translate(node) {
 
 new MutationObserver(records => {
   if (lang !== 'es') return;
-  for (const r of records) for (const n of r.addedNodes) translate(n.nodeType === 3 ? n.parentNode : n);
+  for (const r of records) for (const n of r.addedNodes) {
+    // A node re-rendered in the same batch is already detached, with no parent to walk.
+    const target = n.nodeType === 3 ? n.parentNode : n;
+    if (target?.isConnected) translate(target);
+  }
 }).observe(document.body, {childList: true, subtree: true});
 
 function setTheme(theme) {

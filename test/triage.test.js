@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   BASE_CLOCK, BASE_PATIENTS, COVERAGE, SURGE_MINUTES, SURGE_PATIENTS,
-  applyOverrides, evidenceKey, fairness, lwbs, median, moveTarget, recommend, rollingFairness, surgeTimed
+  applyOverrides, evidenceKey, fairness, lwbs, median, moveTarget, recommend, rollingFairness, surgeQueue
 } from '../public/triage.js';
 
 test('coverage changes do not affect scores, order, reasoning inputs, or LWBS flags', () => {
@@ -41,12 +41,14 @@ test('fairness calculates exact median gaps and stays quiet at exactly ten minut
 
 test('surge recomputes waits and flags for the larger synthetic cohort', () => {
   const standard = recommend(BASE_PATIENTS, BASE_CLOCK, false);
-  const surge = recommend(surgeTimed([...BASE_PATIENTS, ...SURGE_PATIENTS]), BASE_CLOCK + SURGE_MINUTES * 60_000, true);
+  const surge = recommend(surgeQueue([...BASE_PATIENTS, ...SURGE_PATIENTS]), BASE_CLOCK + SURGE_MINUTES * 60_000, true);
+  const standardArrival = new Map(standard.map(row => [row.id, row.arrival]));
   assert.equal(standard.length, 27);
   assert.equal(surge.length, 32);
   assert.equal(surge[0].acuity, 1);
-  assert.equal(surge[0].wait, standard[0].wait);
+  assert.ok(surge.filter(row => standardArrival.has(row.id)).every(row => row.arrival === standardArrival.get(row.id)));
   assert.ok(surge.filter(row => row.acuity === 1).every(row => row.wait <= 5));
+  assert.equal(surge.some(row => row.id === 'ED-101'), false);
   assert.equal(surge.find(row => row.id === 'ED-104').wait, standard.find(row => row.id === 'ED-104').wait + SURGE_MINUTES);
   assert.ok(surge.filter(row => lwbs(row, true)).length > standard.filter(row => lwbs(row, false)).length);
   assert.equal(lwbs({acuity: 2, wait: 108}, false), null);
@@ -96,4 +98,10 @@ test('manual moves preserve original recommendations and support moving in both 
   assert.equal(movedRank, recommendations.findLastIndex(row => row.acuity === 1) + 2);
   assert.ok(moved.filter(row => row.acuity === 1).every(row => row.queueRank < movedRank));
   assert.equal(moveTarget(moved, movedRank - 1, 'top'), -1);
+  assert.equal(recommendations[0].acuity, 1);
+  assert.ok(recommendations[1].acuity > 1);
+  assert.equal(moveTarget(recommendations, 0, 'down'), -1);
+  const demote = {patientId: recommendations[0].id, adjacentId: recommendations[1].id, direction: 'down'};
+  assert.equal(applyOverrides(recommendations, [demote]).find(row => row.id === demote.patientId).queueRank, 1);
+  assert.equal(moveTarget(recommendations, 1, 'down'), 2);
 });
